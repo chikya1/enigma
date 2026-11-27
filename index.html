@@ -219,7 +219,7 @@ button,.tab,.btn-cp,.btn-sm,.btn-go,.btn-up{min-height:44px}
     <div><div class="hdr-nm">ENIGMA</div><div class="hdr-sb">DIGITAL CIPHER ENGINE</div></div>
   </div>
   <div style="display:flex;align-items:center;gap:14px">
-    <a href="https://www.skylabsindia.com/" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:var(--or);color:#fff;padding:7px 14px;font-size:10px;letter-spacing:2px;text-decoration:none;font-family:'Cinzel',serif;font-weight:700;white-space:nowrap">← SKYLABS HOME</a>
+    <a href="https://www.skylabsindia.com/" target="_blank" onclick="track('home_click')" style="display:inline-flex;align-items:center;gap:6px;background:var(--or);color:#fff;padding:7px 14px;font-size:10px;letter-spacing:2px;text-decoration:none;font-family:'Cinzel',serif;font-weight:700;white-space:nowrap">← SKYLABS HOME</a>
     <div class="hdr-rt">A <a href="https://skylabsindia.com" target="_blank">SKYLabs India</a> Product<br>enigma.skylabsindia.com</div>
   </div>
 </header>
@@ -243,12 +243,12 @@ button,.tab,.btn-cp,.btn-sm,.btn-go,.btn-up{min-height:44px}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:10px">
       <span class="sl" id="inLbl" style="margin-bottom:0">▸ PLAINTEXT INPUT</span>
       <button class="btn-up" onclick="document.getElementById('fIn').click()">
-        <span style="font-size:15px">↑</span>&nbsp;UPLOAD FILE (.TXT OR .DOCX · 2 PAGE MAX)
+        <span style="font-size:15px">↑</span>&nbsp;UPLOAD FILE (.TXT OR .DOCX · UP TO ~400 PAGES)
       </button>
     </div>
     <textarea id="inTxt" placeholder="Type or paste your message here... Spaces are encrypted too." oninput="updateCC()"></textarea>
     <input type="file" id="fIn" accept=".txt,.docx" style="display:none" onchange="handleFile(this)">
-    <div class="cc" id="cc">0 / 3000 chars (approx 2 pages)</div>
+    <div class="cc" id="cc">0 / 600,000 chars (approx 0 pages)</div>
     <div class="em" id="fErr"></div>
   </div>
 
@@ -263,6 +263,8 @@ button,.tab,.btn-cp,.btn-sm,.btn-go,.btn-up{min-height:44px}
   </div>
 
   <button class="btn-go" id="goBtn" onclick="go()">◈ ENCRYPT MESSAGE</button>
+  <div class="hm" id="priceNote" style="display:none;text-align:center;margin-top:8px"></div>
+  <div class="em" id="pErr" style="text-align:center"></div>
 
   <div class="kcard" id="kCard" style="display:none">
     <div class="kcard-ttl" style="margin-bottom:14px">◈ ENCRYPTION KEY — SAVE THIS NOW</div>
@@ -286,11 +288,11 @@ button,.tab,.btn-cp,.btn-sm,.btn-go,.btn-up{min-height:44px}
       </div>
     </div>
     <textarea id="outTxt" readonly class="enc" style="min-height:130px"></textarea>
-    <div class="snote">Note: <b>·</b> (middle dot) represents an encrypted space — include it when decrypting.</div>
+    <div class="snote" id="outNote">Note: <b>·</b> (middle dot) represents an encrypted space — include it when decrypting.</div>
   </div>
 
   <hr class="dv">
-  <div class="nwarn">⚠ &nbsp;ENIGMA STORES NOTHING. No data leaves your browser. No logs, no servers, no backups. Refresh and everything vanishes permanently.</div>
+  <div class="nwarn">⚠ &nbsp;ENIGMA NEVER STORES YOUR MESSAGE OR KEY. Encryption happens inside your browser — your text is never sent to any server. We only count anonymous visits and payments. Refresh and everything vanishes permanently.</div>
   <div class="tbar">"Cryptography is Math and Math is not wrong as long as inputs are correct!"</div>
 </div>
 
@@ -417,7 +419,7 @@ button,.tab,.btn-cp,.btn-sm,.btn-go,.btn-up{min-height:44px}
 </div>
 
 <footer class="ftr">
-  <div style="margin-bottom:4px">ENIGMA &nbsp;·&nbsp; A <a href="https://skylabsindia.com" target="_blank">SKYLabs India</a> Product &nbsp;·&nbsp; enigma.skylabsindia.com</div>
+  <div style="margin-bottom:4px">ENIGMA &nbsp;·&nbsp; A <a href="https://skylabsindia.com" target="_blank">SKYLabs India</a> Product &nbsp;·&nbsp; enigma.skylabsindia.com &nbsp;·&nbsp; <a href="/policies">Terms, Privacy &amp; Refunds</a></div>
   <div>Based on historical Enigma I rotor wirings (Rotors I–VIII) · Extended 27-character cipher including spaces</div>
 </footer>
 
@@ -501,11 +503,13 @@ function kboxes(key,id){
 let mode='encrypt',curKey='',busy=false;
 bldG();
 
+const MAXC=600000,CPP=1500; // 600,000 characters = about 400 pages (1,500 characters a page)
+function pagesOf(n){return Math.max(n?1:0,Math.round(n/CPP))}
 function updateCC(){
   const l=document.getElementById('inTxt').value.length;
   const el=document.getElementById('cc');
-  el.textContent=`${l} / 3000 chars (approx 2 pages)`;
-  el.style.color=l>3000?'var(--dn)':'var(--mt)';
+  el.textContent=`${l.toLocaleString('en-US')} / ${MAXC.toLocaleString('en-US')} chars (approx ${pagesOf(l)} page${pagesOf(l)===1?'':'s'})`;
+  el.style.color=l>MAXC?'var(--dn)':'var(--mt)';
 }
 
 function onDK(){
@@ -527,16 +531,23 @@ function sw(m){
   document.getElementById('inTxt').value='';
   document.getElementById('kErr').textContent='';
   document.getElementById('fErr').textContent='';
-  document.getElementById('cc').textContent='0 / 3000 chars (approx 2 pages)';
+  updateCC();document.getElementById('pErr').textContent='';priceNote();track('tab_switch',{tab:m});
   curKey='';document.getElementById('dkIn').value='';kboxes('','dkBoxes');
 }
 
 async function go(){
   if(busy)return;
   const txt=document.getElementById('inTxt').value.trim();if(!txt)return;
+  document.getElementById('pErr').textContent='';
+  if(txt.length>MAXC){document.getElementById('pErr').textContent=`⚠ Too long — the limit is ${MAXC.toLocaleString('en-US')} characters (about 400 pages). You have ${txt.length.toLocaleString('en-US')}.`;return;}
   let key;
-  if(mode==='encrypt'){key=gk();curKey=key;}
+  if(mode==='encrypt'){
+    track('encrypt_click',{chars:txt.length});
+    if(cfg&&cfg.enabled){const paid=await pay(txt.length);if(!paid)return;}
+    key=gk();curKey=key;
+  }
   else{
+    track('decrypt_click',{chars:txt.length});
     key=document.getElementById('dkIn').value.trim();
     if(!key){document.getElementById('kErr').textContent='⚠ Enter the key.';return;}
     if(!pk(key)){document.getElementById('kErr').textContent='⚠ Invalid key — 8 letters A–Z only.';return;}
@@ -553,7 +564,11 @@ async function go(){
   btn.disabled=false;btn.textContent=mode==='encrypt'?'◈ ENCRYPT MESSAGE':'◈ DECRYPT MESSAGE';
   if(!res){document.getElementById('kErr').textContent='⚠ Processing error.';return;}
   document.getElementById('outTxt').value=res;
+  document.getElementById('outNote').innerHTML=mode==='encrypt'
+    ?'Note: <b>·</b> (middle dot) represents an encrypted space — include it when decrypting. Paragraph breaks are kept.'
+    :'Note: decrypted text comes back in CAPITAL letters and may not match the original formatting (fonts, spacing, layout). Paragraph breaks are kept where possible.';
   document.getElementById('outSec').style.display='block';
+  track(mode==='encrypt'?'encrypt_done':'decrypt_done',{chars:txt.length});
   if(mode==='encrypt'){
     kboxes(key,'kBoxes');
     document.getElementById('kCard').style.display='block';
@@ -562,60 +577,152 @@ async function go(){
 
 function cpKey(){
   navigator.clipboard.writeText(curKey).then(()=>{
-    const b=document.getElementById('cpKBtn');b.textContent='✓ COPIED';b.classList.add('ok');
+    track('key_copy');const b=document.getElementById('cpKBtn');b.textContent='✓ COPIED';b.classList.add('ok');
     setTimeout(()=>{b.textContent='⎘ COPY KEY';b.classList.remove('ok');},2200);
   });
 }
 function cpOut(){
   navigator.clipboard.writeText(document.getElementById('outTxt').value).then(()=>{
-    const b=document.getElementById('cpOBtn');const t=b.textContent;
+    track('output_copy');const b=document.getElementById('cpOBtn');const t=b.textContent;
     b.textContent='✓ COPIED';b.classList.add('ok');
     setTimeout(()=>{b.textContent=t;b.classList.remove('ok');},2200);
   });
 }
 function dlTxt(){
+  track('download',{kind:'txt'});
   const v=document.getElementById('outTxt').value;
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([v],{type:'text/plain'}));
   a.download=`enigma_${mode}.txt`;a.click();
 }
+function rtfEsc(t){
+  let o='';
+  for(const ch of t.replace(/\r\n?/g,'\n')){
+    const c=ch.codePointAt(0);
+    if(ch==='\\'||ch==='{'||ch==='}')o+='\\'+ch;
+    else if(ch==='\n')o+='\\par ';
+    else if(c>126){
+      if(c>65535){const x=c-0x10000;o+='\\u'+(0xD800+(x>>10)-65536)+'?\\u'+(0xDC00+(x&1023)-65536)+'?';}
+      else o+='\\u'+(c>32767?c-65536:c)+'?';
+    }else o+=ch;
+  }
+  return o;
+}
 function dlRTF(){
+  track('download',{kind:'rtf'});
   const v=document.getElementById('outTxt').value;
   const kl=mode==='encrypt'?`{\\b Key:} ${curKey}\\line\\line `:'';
-  const safe=v.replace(/[\\{}]/g,'\\$&').replace(/\n/g,'\\line ');
+  const safe=rtfEsc(v);
   const rtf=`{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Courier New;}{\\f1 Arial;}}\\f1\\fs28\\b ENIGMA \\emdash Digital Cipher Engine\\b0\\line\\fs20 ${mode.toUpperCase()} OUTPUT\\line\\line ${kl}\\f0\\fs22 ${safe}\\line\\line\\f1\\fs18\\i "Cryptography is Math and Math is not wrong as long as inputs are correct!"}`;
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([rtf],{type:'application/rtf'}));
   a.download=`enigma_${mode}.rtf`;a.click();
 }
+function escH(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function dlPDF(){
-  const v=document.getElementById('outTxt').value;
+  track('download',{kind:'pdf'});
+  const v=escH(document.getElementById('outTxt').value);
   const kl=mode==='encrypt'?`<p style="margin:12px 0;font-size:13px"><strong>Key:</strong> <span style="letter-spacing:4px;font-size:15px">${curKey}</span></p>`:'';
   const w=window.open('','_blank');
-  w.document.write(`<html><head><title>Enigma ${mode}</title><style>@media print{body{margin:0}}body{font-family:monospace;padding:48px;max-width:680px;margin:0 auto}h1{font-size:28px;letter-spacing:8px;margin-bottom:4px}.sub{font-size:10px;letter-spacing:4px;color:#666;margin-bottom:20px}pre{white-space:pre-wrap;word-break:break-all;border:1px solid #ccc;padding:20px;background:#f9f9f9;font-size:12px;line-height:1.6;margin-top:16px}.tl{margin-top:24px;font-style:italic;color:#666;font-size:11px;padding-top:14px;border-top:1px solid #eee}</style></head><body><h1>ENIGMA</h1><div class="sub">DIGITAL CIPHER ENGINE · SKYLABS INDIA · ${mode.toUpperCase()}</div>${kl}<pre>${v}</pre><div class="tl">"Cryptography is Math and Math is not wrong as long as inputs are correct!"</div></body></html>`);
+  w.document.write(`<html><head><title>Enigma ${mode}</title><style>@media print{body{margin:0}}body{font-family:monospace;padding:48px;max-width:680px;margin:0 auto}h1{font-size:28px;letter-spacing:8px;margin-bottom:4px}.sub{font-size:10px;letter-spacing:4px;color:#666;margin-bottom:20px}pre{white-space:pre-wrap;word-break:break-word;border:1px solid #ccc;padding:20px;background:#f9f9f9;font-size:12px;line-height:1.6;margin-top:16px}.tl{margin-top:24px;font-style:italic;color:#666;font-size:11px;padding-top:14px;border-top:1px solid #eee}</style></head><body><h1>ENIGMA</h1><div class="sub">DIGITAL CIPHER ENGINE · SKYLABS INDIA · ${mode.toUpperCase()}</div>${kl}<pre>${v}</pre><div class="tl">"Cryptography is Math and Math is not wrong as long as inputs are correct!"</div></body></html>`);
   w.document.close();w.print();
 }
 
 async function handleFile(inp){
   const f=inp.files[0];if(!f)return;
   document.getElementById('fErr').textContent='';
-  const ext=f.name.split('.').pop().toLowerCase();const MAX=3000;
+  const ext=f.name.split('.').pop().toLowerCase();const MAX=MAXC;track('upload',{kind:ext.replace(/[^a-z0-9]/g,'').slice(0,8)});
   if(ext==='txt'){
     const t=await f.text();
     document.getElementById('inTxt').value=t.slice(0,MAX);
-    if(t.length>MAX)document.getElementById('fErr').textContent=`\u26a0 Trimmed to ${MAX} chars (approx 2 pages).`;
+    if(t.length>MAX)document.getElementById('fErr').textContent=`\u26a0 Trimmed to ${MAX} chars (about 400 pages).`;
     updateCC();
   }else if(ext==='docx'){
     try{
       if(!window.mammoth){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
       const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});
       document.getElementById('inTxt').value=r.value.slice(0,MAX);
-      if(r.value.length>MAX)document.getElementById('fErr').textContent=`\u26a0 Trimmed to ${MAX} chars (approx 2 pages).`;
+      if(r.value.length>MAX)document.getElementById('fErr').textContent=`\u26a0 Trimmed to ${MAX} chars (about 400 pages).`;
       updateCC();
     }catch(e){document.getElementById('fErr').textContent='\u26a0 Could not read .docx \u2014 paste text directly.';}
   }else{document.getElementById('fErr').textContent='\u26a0 Only .txt and .docx supported.';}
   inp.value='';
 }
+
+// ===== PAYMENT (Razorpay) =====
+let cfg=null;
+function priceNote(){
+  const el=document.getElementById('priceNote');if(!el)return;
+  if(cfg&&cfg.enabled&&mode==='encrypt'){
+    el.style.display='block';
+    el.innerHTML=`Encrypting costs <b>₹${(cfg.amount/100).toLocaleString('en-IN')}</b> per message${cfg.testMode?' <b>(TEST MODE — no real money)</b>':''} · Decrypting is always <b>free</b>`;
+  }else el.style.display='none';
+}
+fetch('/api/config').then(r=>r.ok?r.json():null).then(c=>{cfg=c;priceNote();}).catch(()=>{});
+function loadRzp(){
+  if(window.Razorpay)return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=res;s.onerror=()=>rej(new Error('rzp'));document.head.appendChild(s);});
+}
+async function pay(chars){
+  const pe=document.getElementById('pErr'),btn=document.getElementById('goBtn');
+  const label='◈ ENCRYPT MESSAGE';
+  busy=true;btn.disabled=true;btn.textContent='◈ OPENING PAYMENT...';
+  const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  try{
+    await loadRzp();
+    const r=await post('/api/create-order',{vid:VID,sid:SID,chars});
+    if(!r.ok)throw new Error('order');
+    const o=await r.json();
+    return await new Promise(resolve=>{
+      let done=false;
+      const rz=new Razorpay({
+        key:cfg.keyId,amount:o.amount,currency:o.currency,order_id:o.orderId,
+        name:'Enigma · SKYLabs India',description:'Encrypt one message',
+        theme:{color:'#E8650A'},
+        handler:async resp=>{
+          done=true;btn.textContent='◈ CONFIRMING PAYMENT...';
+          try{
+            const v=await post('/api/verify-payment',{orderId:resp.razorpay_order_id,paymentId:resp.razorpay_payment_id,signature:resp.razorpay_signature,vid:VID,sid:SID});
+            const j=await v.json().catch(()=>({}));
+            if(v.ok&&j.ok){resolve(true);}
+            else{pe.textContent=`⚠ We could not confirm your payment yet. Please do NOT pay again — write to us with this reference: ${resp.razorpay_payment_id}`;resolve(false);}
+          }catch(e){pe.textContent=`⚠ Network problem while confirming your payment. Please do NOT pay again — write to us with this reference: ${resp.razorpay_payment_id}`;resolve(false);}
+        },
+        modal:{ondismiss:()=>{if(!done){track('payment_dismissed');resolve(false);}}}
+      });
+      rz.on('payment.failed',x=>{track('payment_failed',{code:String((x&&x.error&&x.error.code)||'').slice(0,40)});pe.textContent='⚠ Payment did not go through. You can try again.';});
+      track('payment_opened',{chars});
+      rz.open();
+    });
+  }catch(e){
+    pe.textContent='⚠ Could not start the payment. Please check your internet and try again.';
+    return false;
+  }finally{
+    busy=false;btn.disabled=false;btn.textContent=label;
+  }
+}
+
+// ===== ANONYMOUS VISIT COUNTING =====
+// Sends only: event name, random ids, device type, referrer site, and character COUNTS. Never your text or key.
+function rid(){let s='';try{const a=new Uint8Array(12);crypto.getRandomValues(a);for(const b of a)s+=(b%36).toString(36);}catch(e){}while(s.length<12)s+=Math.floor(Math.random()*36).toString(36);return s}
+let VID='',SID='',RET=false;
+try{VID=localStorage.getItem('enigma_vid')||'';if(VID)RET=true;else{VID='v'+rid();localStorage.setItem('enigma_vid',VID);}}catch(e){VID='v'+rid();}
+try{SID=sessionStorage.getItem('enigma_sid')||'';if(!SID){SID='s'+rid();sessionStorage.setItem('enigma_sid',SID);}}catch(e){SID='s'+rid();}
+function track(type,meta,extra){
+  try{
+    const body=JSON.stringify(Object.assign({type,vid:VID,sid:SID,meta:meta||{}},extra||{}));
+    if(navigator.sendBeacon&&navigator.sendBeacon('/api/track',new Blob([body],{type:'application/json'})))return;
+    fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+(function(){
+  const q=new URLSearchParams(location.search),w=window.innerWidth;
+  track('page_view',{},{ret:RET,s:{device:w<700?'mobile':w<1100?'tablet':'desktop',ref:document.referrer||'',utm_source:q.get('utm_source'),utm_medium:q.get('utm_medium'),utm_campaign:q.get('utm_campaign'),path:location.pathname}});
+  setInterval(()=>{if(!document.hidden)track('heartbeat');},15000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)track('heartbeat');});
+  const h=document.getElementById('history');
+  if(h&&'IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){track('history_view');io.disconnect();}},{threshold:.25});io.observe(h);}
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Enigma Dashboard · SKYLabs India</title>
+<link rel="icon" href="enigma-logo.png">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--mt:#6b6b70;--ln:#e4e0d6;--or:#E8650A;--bl:#2b6cb0;--gn:#2f855a;--rd:#c53030}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e22;--ink:#f1f1f3;--mt:#9a9aa3;--ln:#303036;--or:#ff8a3d;--bl:#63a4e8;--gn:#58c08a;--rd:#f28b8b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mt);margin:28px 0 10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--ln);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:8px}
+button.on{background:var(--or);border-color:var(--or);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.k b{display:block;font-size:26px;line-height:1.15}.k span{font-size:12px;color:var(--mt)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--mt);font-weight:600;font-size:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.fn{display:flex;flex-direction:column;gap:8px}.fr{display:grid;grid-template-columns:130px 1fr 90px;gap:10px;align-items:center;font-size:14px}
+.bar{height:16px;border-radius:4px;background:var(--or);min-width:2px}
+.mt{color:var(--mt)}#err{color:var(--rd);min-height:1.4em}
+#gate{max-width:360px;margin:12vh auto;text-align:center}input{font:inherit;width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink);margin:12px 0}
+.ch{display:flex;align-items:flex-end;gap:2px;height:140px;padding-top:8px}.ch i{flex:1;background:var(--bl);border-radius:3px 3px 0 0;min-height:1px;position:relative}
+.ch i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:11px;font-style:normal;padding:3px 6px;border-radius:4px;white-space:nowrap;z-index:2}
+.lg{font-size:12px;color:var(--mt);margin-top:6px}
+</style>
+</head>
+<body>
+<div id="gate" class="wrap">
+  <h1>Enigma Dashboard</h1><div class="mt">SKYLabs India · private</div>
+  <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password">
+  <button class="on" id="go" style="width:100%">Open dashboard</button>
+  <div id="err"></div>
+</div>
+
+<div id="app" class="wrap" style="display:none">
+  <div class="top">
+    <div><h1>Enigma Dashboard</h1><div class="mt" id="gen"></div></div>
+    <div class="seg" id="rng">
+      <button data-r="today">Today</button><button data-r="7d" class="on">7 days</button><button data-r="30d">30 days</button><button data-r="all">All time</button>
+      <button id="out">Log out</button>
+    </div>
+  </div>
+
+  <h2>Visitors</h2>
+  <div class="grid" id="kv"></div>
+
+  <h2>From visit to payment</h2>
+  <div class="card"><div class="fn" id="fun"></div>
+  <div class="lg">Each step counts <b>people</b> (unique visitors) where possible, so one person clicking five times counts once. Click totals are in the grid below.</div></div>
+
+  <h2>Money</h2>
+  <div class="grid" id="kp"></div>
+
+  <h2>Usage</h2>
+  <div class="grid" id="ka"></div>
+
+  <h2>Visitors per day</h2>
+  <div class="card"><div class="ch" id="chart"></div><div class="lg" id="chartLg"></div></div>
+
+  <h2>Day by day</h2>
+  <div class="card"><table id="days"></table></div>
+
+  <h2>Where people come from</h2>
+  <div class="two">
+    <div class="card"><b>Countries</b><table id="tc"></table></div>
+    <div class="card"><b>Devices</b><table id="td"></table></div>
+    <div class="card"><b>Referrers</b><table id="tr"></table></div>
+    <div class="card"><b>Campaigns (utm_source)</b><table id="tu"></table></div>
+  </div>
+
+  <h2>Files &amp; payment methods</h2>
+  <div class="two">
+    <div class="card"><b>Downloads by type</b><table id="tdl"></table></div>
+    <div class="card"><b>Uploads by type</b><table id="tup"></table></div>
+    <div class="card"><b>Payment methods</b><table id="tpm"></table></div>
+  </div>
+
+  <h2>Recent payments</h2>
+  <div class="card"><table id="rp"></table></div>
+  <p class="mt" style="font-size:12px;margin-top:20px">Times are India time (IST). "Visitor" = one browser; the same person on two devices counts twice. No messages or keys are ever recorded.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let pw='',range='7d';
+try{pw=sessionStorage.getItem('enigma_admin')||''}catch(e){}
+const n=v=>Number(v||0).toLocaleString('en-IN');
+const inr=p=>'₹'+(Number(p||0)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const dur=s=>{s=Math.round(Number(s||0));return s>=60?Math.floor(s/60)+'m '+(s%60)+'s':s+'s'};
+const pct=(a,b)=>b>0?(a/b*100).toFixed(1)+'%':'–';
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kpi=(l,v,sub)=>`<div class="k"><b>${v}</b><span>${l}${sub?' · '+sub:''}</span></div>`;
+
+async function load(){
+  $('err').textContent='';
+  let r;
+  try{r=await fetch('/api/stats?range='+range,{headers:{'x-admin-password':pw}});}catch(e){return fail('Network error. Try again.')}
+  if(r.status===401)return fail('Wrong password.');
+  if(r.status===503)return fail('Dashboard is not set up yet (missing Vercel settings). See SETUP.md.');
+  if(!r.ok)return fail('Could not load data (error '+r.status+').');
+  const d=await r.json();
+  try{sessionStorage.setItem('enigma_admin',pw)}catch(e){}
+  $('gate').style.display='none';$('app').style.display='block';
+  render(d);
+}
+function fail(m){$('gate').style.display='block';$('app').style.display='none';$('err').textContent=m;try{sessionStorage.removeItem('enigma_admin')}catch(e){}}
+
+function table(el,rows,cols){
+  if(!rows.length){el.innerHTML='<tr><td class="mt">No data yet</td></tr>';return}
+  el.innerHTML='<tr>'+cols.map(c=>`<th>${c[0]}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map(c=>`<td>${c[1](r)}</td>`).join('')+'</tr>').join('');
+}
+function obj(o){return Object.keys(o||{}).map(k=>({name:k,n:o[k]})).sort((a,b)=>b.n-a.n)}
+
+function render(d){
+  const v=d.visits||{},a=d.actions||{},p=d.payments||{};
+  $('gen').textContent='Updated '+new Date(d.generated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
+  $('kv').innerHTML=kpi('Page views',n(v.page_views))+kpi('Visits (sessions)',n(v.sessions))+kpi('Unique visitors',n(v.unique_visitors))
+    +kpi('New visitors',n(v.new_visitors))+kpi('Returning visitors',n(v.returning_visitors))
+    +kpi('Avg time on site',dur(v.avg_duration_sec),'median '+dur(v.median_duration_sec))
+    +kpi('Engaged visits',n(v.engaged_sessions),pct(v.engaged_sessions,v.sessions)+' of visits')+kpi('Read the history',n(v.history_views));
+  const steps=[['Visitors',v.unique_visitors],['Clicked Encrypt',a.encrypt_people],['Opened payment',p.opened_people],['Paid',p.paying_people]];
+  const top=Math.max(1,...steps.map(s=>Number(s[1]||0)));
+  $('fun').innerHTML=steps.map((s,i)=>`<div class="fr"><span>${s[0]}</span><div><div class="bar" style="width:${Number(s[1]||0)/top*100}%"></div></div><span style="text-align:right">${n(s[1])}${i?` <span class="mt">(${pct(s[1],steps[i-1][1])})</span>`:''}</span></div>`).join('');
+  $('kp').innerHTML=kpi('Encrypt clicks',n(a.encrypt_clicks),n(a.encrypt_attempts)+' with text')+kpi('Payment window opened',n(p.opened),n(p.opened_people)+' people')
+    +kpi('Closed without paying',n(p.dismissed))+kpi('Payment failed',n(p.failed))+kpi('Successful payments',n(p.successful),n(p.paying_people)+' people')
+    +kpi('Revenue',inr(p.revenue_paise))+kpi('Click → pay',pct(p.successful,a.encrypt_attempts))+kpi('Opened → paid',pct(p.successful,p.opened));
+  $('ka').innerHTML=kpi('Encryptions done',n(a.encrypt_done))+kpi('Decrypt clicks',n(a.decrypt_clicks),n(a.decrypt_people)+' people')+kpi('Decryptions done',n(a.decrypt_done))
+    +kpi('Key copies',n(a.key_copies))+kpi('Output copies',n(a.output_copies))+kpi('Downloads',n(a.downloads))+kpi('File uploads',n(a.uploads))
+    +kpi('Avg size encrypted',n(a.avg_chars_encrypted)+' chars')+kpi('Skylabs Home clicks',n(a.home_clicks));
+  const days=d.by_day||[],mx=Math.max(1,...days.map(x=>x.visitors));
+  $('chart').innerHTML=days.map(x=>`<i style="height:${x.visitors/mx*100}%" data-t="${esc(x.day)}: ${x.visitors} visitors"></i>`).join('')||'<span class="mt">No data yet</span>';
+  $('chartLg').textContent=days.length?`${days[0].day} → ${days[days.length-1].day} (hover a bar)`:'';
+  table($('days'),days.slice().reverse(),[['Day',r=>esc(r.day)],['Visitors',r=>n(r.visitors)],['Visits',r=>n(r.sessions)],['Encrypt clicks',r=>n(r.attempts)],['Payment opened',r=>n(r.opened)],['Paid',r=>n(r.paid)],['Revenue',r=>inr(r.revenue_paise)]]);
+  const g=[['Visits',r=>n(r.sessions)],['People',r=>n(r.visitors)]];
+  table($('tc'),d.countries||[],[['Country',r=>esc(r.name)]].concat(g));
+  table($('td'),d.devices||[],[['Device',r=>esc(r.name)]].concat(g));
+  table($('tr'),d.referrers||[],[['Site',r=>esc(r.name)]].concat(g));
+  table($('tu'),d.campaigns||[],[['Source',r=>esc(r.name)]].concat(g));
+  const kv=[['Type',r=>esc(r.name)],['Count',r=>n(r.n)]];
+  table($('tdl'),obj(d.downloads_by_kind),kv);table($('tup'),obj(d.uploads_by_kind),kv);table($('tpm'),obj(d.payment_methods),kv);
+  table($('rp'),d.recent_payments||[],[['When (IST)',r=>esc(new Date(r.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))],['Order',r=>esc(r.order)],['Method',r=>esc(r.method)],['Amount',r=>inr(r.amount_paise)]]);
+}
+$('go').onclick=()=>{pw=$('pw').value;if(pw)load()};
+$('pw').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+$('out').onclick=()=>{pw='';try{sessionStorage.removeItem('enigma_admin')}catch(e){}location.reload()};
+$('rng').querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{range=b.dataset.r;$('rng').querySelectorAll('button[data-r]').forEach(x=>x.classList.toggle('on',x===b));load()});
+if(pw)load();
+</script>
+</body>
+</html>
