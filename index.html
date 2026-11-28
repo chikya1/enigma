@@ -505,7 +505,18 @@ bldG();
 
 const MAXC=600000,CPP=1500; // 600,000 characters = about 400 pages (1,500 characters a page)
 function pagesOf(n){return Math.max(n?1:0,Math.round(n/CPP))}
+let justDone=false;
+function goLabel(){
+  if(mode==='decrypt')return '◈ DECRYPT MESSAGE';
+  return cfg&&cfg.enabled?`◈ PAY ₹${(cfg.amount/100).toLocaleString('en-IN')} & ENCRYPT`:'◈ ENCRYPT MESSAGE';
+}
+function unlockGo(){
+  justDone=false;
+  const b=document.getElementById('goBtn');
+  if(!busy){b.disabled=false;b.textContent=goLabel();}
+}
 function updateCC(){
+  if(justDone)unlockGo();
   const l=document.getElementById('inTxt').value.length;
   const el=document.getElementById('cc');
   el.textContent=`${l.toLocaleString('en-US')} / ${MAXC.toLocaleString('en-US')} chars (approx ${pagesOf(l)} page${pagesOf(l)===1?'':'s'})`;
@@ -522,7 +533,7 @@ function sw(m){
   document.getElementById('tabE').classList.toggle('active',m==='encrypt');
   document.getElementById('tabD').classList.toggle('active',m==='decrypt');
   document.getElementById('dkSec').style.display=m==='decrypt'?'block':'none';
-  document.getElementById('goBtn').textContent=m==='encrypt'?'◈ ENCRYPT MESSAGE':'◈ DECRYPT MESSAGE';
+  justDone=false;document.getElementById('goBtn').disabled=false;document.getElementById('goBtn').textContent=goLabel();
   document.getElementById('inLbl').textContent=m==='encrypt'?'▸ PLAINTEXT INPUT':'▸ CIPHERTEXT INPUT';
   document.getElementById('outLbl').textContent=m==='encrypt'?'▸ CIPHERTEXT OUTPUT':'▸ DECRYPTED OUTPUT';
   document.getElementById('outTxt').className=m==='encrypt'?'enc':'dec';
@@ -536,7 +547,7 @@ function sw(m){
 }
 
 async function go(){
-  if(busy)return;
+  if(busy||justDone)return;
   const txt=document.getElementById('inTxt').value.trim();if(!txt)return;
   document.getElementById('pErr').textContent='';
   if(txt.length>MAXC){document.getElementById('pErr').textContent=`⚠ Too long — the limit is ${MAXC.toLocaleString('en-US')} characters (about 400 pages). You have ${txt.length.toLocaleString('en-US')}.`;return;}
@@ -561,7 +572,7 @@ async function go(){
   await new Promise(r=>setTimeout(r,1200));
   const res=run(txt,key,mode==='decrypt');
   spin(false);busy=false;
-  btn.disabled=false;btn.textContent=mode==='encrypt'?'◈ ENCRYPT MESSAGE':'◈ DECRYPT MESSAGE';
+  btn.disabled=false;btn.textContent=goLabel();
   if(!res){document.getElementById('kErr').textContent='⚠ Processing error.';return;}
   document.getElementById('outTxt').value=res;
   document.getElementById('outNote').innerHTML=mode==='encrypt'
@@ -572,6 +583,8 @@ async function go(){
   if(mode==='encrypt'){
     kboxes(key,'kBoxes');
     document.getElementById('kCard').style.display='block';
+    justDone=true;btn.disabled=true;btn.textContent='✓ DONE — SCROLL DOWN TO SEE YOUR ENCRYPTION';
+    try{document.getElementById('kCard').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   }
 }
 
@@ -652,6 +665,7 @@ async function handleFile(inp){
 // ===== PAYMENT (Razorpay) =====
 let cfg=null;
 function priceNote(){
+  const gb=document.getElementById('goBtn');if(gb&&!busy&&!justDone)gb.textContent=goLabel();
   const el=document.getElementById('priceNote');if(!el)return;
   if(cfg&&cfg.enabled&&mode==='encrypt'){
     el.style.display='block';
@@ -665,7 +679,6 @@ function loadRzp(){
 }
 async function pay(chars){
   const pe=document.getElementById('pErr'),btn=document.getElementById('goBtn');
-  const label='◈ ENCRYPT MESSAGE';
   busy=true;btn.disabled=true;btn.textContent='◈ OPENING PAYMENT...';
   const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
   try{
@@ -698,7 +711,7 @@ async function pay(chars){
     pe.textContent='⚠ Could not start the payment. Please check your internet and try again.';
     return false;
   }finally{
-    busy=false;btn.disabled=false;btn.textContent=label;
+    busy=false;btn.disabled=false;btn.textContent=goLabel();
   }
 }
 
