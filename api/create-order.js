@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('crypto');
-const { ID, MAX_CHARS, json, readBody, supa, supaReady, rzp, rzpReady, pricePaise } = require('./_lib');
+const { ID, MAX_CHARS, json, readBody, supa, supaReady, rzp, rzpReady, getSettings } = require('./_lib');
 
 // Step 1 of paying: the browser asks for a payment order. The price is decided HERE, not by the browser.
 module.exports = async (req, res) => {
@@ -13,7 +13,9 @@ module.exports = async (req, res) => {
     return json(res, 400, { error: 'bad_request' });
   }
 
-  const amount = pricePaise();
+  const st = await getSettings();
+  if (!st.enabled) return json(res, 409, { error: 'payments_off' });   // owner switched payments off
+  const amount = st.price_paise;
   try {
     const order = await rzp('orders', {
       method: 'POST',

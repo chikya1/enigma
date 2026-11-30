@@ -684,6 +684,7 @@ async function pay(chars){
   try{
     await loadRzp();
     const r=await post('/api/create-order',{vid:VID,sid:SID,chars});
+    if(r.status===409){cfg=Object.assign({},cfg,{enabled:false});priceNote();return true;} // owner switched payments off: free
     if(!r.ok)throw new Error('order');
     const o=await r.json();
     return await new Promise(resolve=>{

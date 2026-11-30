@@ -35,7 +35,10 @@ const supaReady = () => Boolean(env('SUPABASE_URL') && env('SUPABASE_SERVICE_KEY
 async function supa(path, opts) {
   opts = opts || {};
   const key = env('SUPABASE_SERVICE_KEY');
-  const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' };
+  // Old-style keys (service_role, start with "eyJ") are JWTs and go in Authorization too.
+  // New-style secret keys (start with "sb_secret_") are NOT JWTs and must only be sent as apikey.
+  const headers = { apikey: key, 'Content-Type': 'application/json' };
+  if (key.indexOf('eyJ') === 0) headers.Authorization = 'Bearer ' + key;
   if (opts.prefer) headers.Prefer = opts.prefer;
   const r = await fetch(env('SUPABASE_URL').replace(/\/+$/, '') + '/rest/v1/' + path, {
     method: opts.method || 'GET',
@@ -72,4 +75,26 @@ function pricePaise() {
   return Number.isInteger(n) && n >= 100 && n <= 1000000 ? n : 1000;
 }
 
-module.exports = { env, ID, MAX_CHARS, json, empty, readBody, safeEqual, supa, supaReady, rzp, rzpReady, pricePaise };
+
+// ---- Owner settings (payments on/off + price), stored in Supabase table enigma_settings ----
+// If the table is missing or unreachable we fall back to: payments ON, price from PRICE_PAISE (default Rs 10).
+let _settingsCache = { t: 0, v: null };
+async function getSettings(force) {
+  const defaults = { enabled: true, price_paise: pricePaise() };
+  if (!supaReady()) return defaults;
+  if (!force && _settingsCache.v && Date.now() - _settingsCache.t < 15000) return _settingsCache.v;
+  try {
+    const rows = await supa('enigma_settings?select=value&key=eq.payments');
+    const v = (rows && rows[0] && rows[0].value) || {};
+    const price = Number.isInteger(v.price_paise) && v.price_paise >= 100 && v.price_paise <= 1000000 ? v.price_paise : defaults.price_paise;
+    const out = { enabled: v.enabled !== false, price_paise: price };
+    _settingsCache = { t: Date.now(), v: out };
+    return out;
+  } catch (e) {
+    console.error('settings read failed', e.message);
+    return defaults;
+  }
+}
+function clearSettingsCache() { _settingsCache = { t: 0, v: null }; }
+
+module.exports = { getSettings, clearSettingsCache, env, ID, MAX_CHARS, json, empty, readBody, safeEqual, supa, supaReady, rzp, rzpReady, pricePaise };

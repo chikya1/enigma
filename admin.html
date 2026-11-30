@@ -49,6 +49,23 @@ th:first-child,td:first-child{text-align:left}th{color:var(--mt);font-weight:600
     </div>
   </div>
 
+  <h2>Payment settings</h2>
+  <div class="card" id="setc">
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end">
+      <div>
+        <div class="mt" style="font-size:12px;margin-bottom:6px">Payments</div>
+        <div class="seg"><button id="payOn">ON (charge)</button><button id="payOff">OFF (free)</button></div>
+      </div>
+      <div>
+        <div class="mt" style="font-size:12px;margin-bottom:6px">Price per encryption (₹)</div>
+        <input id="priceIn" type="number" min="1" max="10000" step="1" style="width:130px;margin:0">
+      </div>
+      <button class="on" id="saveSet">Save</button>
+      <span id="setMsg" class="mt"></span>
+    </div>
+    <div class="lg">Applies to new visitors within about 15 seconds. When OFF, encryption is free for everyone. Price can be ₹1 to ₹10,000. Visitors who already opened the payment window keep the price they saw.</div>
+  </div>
+
   <h2>Visitors</h2>
   <div class="grid" id="kv"></div>
 
@@ -110,6 +127,7 @@ async function load(){
   try{sessionStorage.setItem('enigma_admin',pw)}catch(e){}
   $('gate').style.display='none';$('app').style.display='block';
   render(d);
+  loadSettings();
 }
 function fail(m){$('gate').style.display='block';$('app').style.display='none';$('err').textContent=m;try{sessionStorage.removeItem('enigma_admin')}catch(e){}}
 
@@ -148,6 +166,26 @@ function render(d){
   table($('tdl'),obj(d.downloads_by_kind),kv);table($('tup'),obj(d.uploads_by_kind),kv);table($('tpm'),obj(d.payment_methods),kv);
   table($('rp'),d.recent_payments||[],[['When (IST)',r=>esc(new Date(r.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))],['Order',r=>esc(r.order)],['Method',r=>esc(r.method)],['Amount',r=>inr(r.amount_paise)]]);
 }
+let setOn=true;
+function paintSet(){$('payOn').classList.toggle('on',setOn);$('payOff').classList.toggle('on',!setOn);}
+async function loadSettings(){
+  try{
+    const r=await fetch('/api/settings',{headers:{'x-admin-password':pw}});
+    if(!r.ok)return;
+    const j=await r.json();setOn=j.settings.enabled!==false;$('priceIn').value=(j.settings.price_paise/100);paintSet();
+  }catch(e){}
+}
+$('payOn').onclick=()=>{setOn=true;paintSet()};
+$('payOff').onclick=()=>{setOn=false;paintSet()};
+$('saveSet').onclick=async()=>{
+  const rs=Number($('priceIn').value);
+  if(!Number.isFinite(rs)||rs<1||rs>10000){$('setMsg').textContent='Enter a price from 1 to 10000.';return}
+  $('setMsg').textContent='Saving…';
+  try{
+    const r=await fetch('/api/settings',{method:'POST',headers:{'x-admin-password':pw,'Content-Type':'application/json'},body:JSON.stringify({enabled:setOn,price_paise:Math.round(rs*100)})});
+    $('setMsg').textContent=r.ok?(setOn?'Saved. Payments ON at ₹'+rs+'.':'Saved. Payments OFF — encryption is free.'):(r.status===502?'Could not save. Did you run enigma_settings.sql in Supabase?':'Could not save (error '+r.status+').');
+  }catch(e){$('setMsg').textContent='Network error.'}
+};
 $('go').onclick=()=>{pw=$('pw').value;if(pw)load()};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 $('out').onclick=()=>{pw='';try{sessionStorage.removeItem('enigma_admin')}catch(e){}location.reload()};
